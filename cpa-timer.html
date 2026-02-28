@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CPA Study">
+<meta name="theme-color" content="#0b0c10">
+<title>CPA Study Timer</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b0c10'/><text x='50' y='62' text-anchor='middle' font-size='40'>📖</text></svg>">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiQ1BBIFN0dWR5IFRpbWVyIiwic2hvcnRfbmFtZSI6IkNQQSBTdHVkeSIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMGIwYzEwIiwidGhlbWVfY29sb3IiOiIjMGIwYzEwIn0=">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  ::-webkit-scrollbar { display: none; }
+  html, body { 
+    background: #0b0c10; color: #fff; overflow-x: hidden;
+    font-family: -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    -webkit-user-select: none; user-select: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body { min-height: 100dvh; background: linear-gradient(180deg, #0b0c10, #0d0e14 50%, #0b0c10); }
+
+  @keyframes pulse { 0%,100%{transform:scale(1)}50%{transform:scale(1.03)} }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)} }
+  @keyframes glowPulse { 0%,100%{box-shadow:0 0 12px var(--gc)}50%{box-shadow:0 0 28px var(--gc)} }
+
+  .header { padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; background: linear-gradient(to bottom, #0b0c10 70%, transparent); }
+  .header-label { font-size: 9px; color: rgba(255,255,255,.2); font-weight: 700; letter-spacing: 3px; }
+  .header-title { font-size: 15px; font-weight: 800; margin-top: 1px; }
+  .hdr-btns { display: flex; gap: 6px; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); cursor: pointer; font-size: 13px; color: rgba(255,255,255,.4); display: flex; align-items: center; justify-content: center; }
+  .icon-btn.active { background: rgba(255,255,255,.12); }
+  .tab-btn { padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); cursor: pointer; font-size: 10px; font-weight: 600; color: rgba(255,255,255,.45); }
+
+  .content { padding: 4px 16px 32px; animation: fadeIn .3s ease; }
+
+  /* Active display */
+  .active-display { margin-bottom: 14px; padding: 18px 16px; text-align: center; border-radius: 16px; animation: glowPulse 3s ease infinite; }
+  .rec-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; margin-bottom: 10px; }
+  .rec-dot { width: 6px; height: 6px; border-radius: 50%; animation: blink 1.2s ease infinite; }
+  .rec-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+  .rec-name { font-size: 10px; opacity: .7; }
+  .big-time { font-size: 48px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -2px; line-height: 1; }
+  .sub-info { font-size: 10px; color: rgba(255,255,255,.25); margin-top: 8px; }
+  .paused-label { font-size: 10px; color: #f59e0b; margin-top: 8px; font-weight: 600; }
+  .ctrl-row { display: flex; gap: 6px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .ctrl-btn { padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 700; border: none; }
+  .ctrl-btn.pause { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #fff; }
+  .ctrl-btn.resume { color: var(--sc); background: color-mix(in srgb, var(--sc) 12%, transparent); border: 1px solid color-mix(in srgb, var(--sc) 25%, transparent); }
+  .ctrl-btn.save { color: #fff; font-weight: 800; }
+  .ctrl-btn.discard { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: rgba(255,255,255,.3); font-weight: 600; }
+  .ctrl-btn.confirm-discard { background: rgba(239,68,68,.2); border: 1px solid rgba(239,68,68,.4); color: #ef4444; animation: shake .4s ease; }
+  .discard-hint { font-size: 9px; color: rgba(239,68,68,.6); margin-top: 6px; }
+
+  /* Subject card */
+  .sub-card { padding: 12px 14px; border-radius: 14px; transition: all .25s; margin-bottom: 6px; }
+  .sub-card .row { display: flex; align-items: center; gap: 10px; }
+  .sub-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .sub-dot.active { animation: blink 1.2s ease infinite; }
+  .sub-name { font-size: 14px; font-weight: 700; }
+  .sub-meta { display: flex; gap: 10px; margin-top: 2px; }
+  .sub-meta span { font-size: 9px; }
+  .start-btn { padding: 7px 16px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 700; border: none; }
+  .mini-time { padding: 5px 10px; border-radius: 8px; font-size: 16px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+
+  /* Cards */
+  .card { padding: 14px; background: rgba(255,255,255,.02); border-radius: 14px; border: 1px solid rgba(255,255,255,.04); margin-top: 8px; }
+  .card:first-child { margin-top: 0; }
+  .card-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .card-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.2); letter-spacing: 2px; }
+  .card-value { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+  /* Bars */
+  .bar-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.03); overflow: hidden; display: flex; }
+  .bar-seg { border-radius: 3px; transition: width .5s; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .legend-text { font-size: 9px; color: rgba(255,255,255,.3); }
+
+  /* Cumulative bars */
+  .cum-row { margin-bottom: 10px; }
+  .cum-header { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .cum-left { display: flex; align-items: center; gap: 6px; }
+  .cum-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .cum-name { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.5); }
+  .cum-val { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cum-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.03); overflow: hidden; }
+  .cum-fill { height: 100%; border-radius: 2px; transition: width .5s; }
+
+  /* 7day chart */
+  .chart-cols { display: flex; gap: 4px; align-items: flex-end; height: 110px; }
+  .chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .chart-val { font-size: 7px; font-weight: 600; color: rgba(255,255,255,.2); font-variant-numeric: tabular-nums; min-height: 10px; }
+  .chart-bar { width: 100%; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column-reverse; background: rgba(255,255,255,.03); }
+  .chart-day { font-size: 8px; }
+  .chart-date { font-size: 7px; }
+
+  /* Summary grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .grid-card { padding: 14px; background: rgba(255,255,255,.02); border-radius: 14px; border: 1px solid rgba(255,255,255,.04); text-align: center; }
+  .grid-val { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .grid-label { font-size: 9px; color: rgba(255,255,255,.2); margin-top: 2px; }
+
+  /* Log rows */
+  .log-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.03); }
+  .log-date { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.45); }
+  .log-subs { display: flex; gap: 6px; margin-top: 2px; }
+  .log-sub { display: flex; align-items: center; gap: 2px; }
+  .log-sub-dot { width: 4px; height: 4px; border-radius: 50%; }
+  .log-sub-text { font-size: 8px; color: rgba(255,255,255,.25); }
+  .log-total { font-size: 12px; font-weight: 800; color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
+
+  /* Reset buttons in stats */
+  .reset-btn { padding: 3px 8px; border-radius: 5px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); font-size: 9px; color: rgba(255,255,255,.15); cursor: pointer; }
+  .reset-confirm { padding: 3px 8px; border-radius: 5px; font-size: 9px; font-weight: 700; cursor: pointer; }
+  .reset-yes { background: rgba(239,68,68,.2); border: 1px solid rgba(239,68,68,.4); color: #ef4444; }
+  .reset-no { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); color: rgba(255,255,255,.3); }
+
+  .empty { text-align: center; padding: 16px; color: rgba(255,255,255,.12); font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUBJECTS = [
+  { id: "company_law", name: "会社法", short: "会法", color: "#f97316" },
+  { id: "audit", name: "監査論", short: "監査", color: "#3b82f6" },
+  { id: "management", name: "管理会計", short: "管会", color: "#10b981" },
+  { id: "financial", name: "財務会計", short: "財会", color: "#a855f7" },
+];
+
+const STORAGE_KEY = "cpa-study-logs-v3";
+const todayKey = () => new Date().toISOString().slice(0, 10);
+const $ = (s) => document.querySelector(s);
+
+const fmt = (secs) => {
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s2 = secs % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2,"0")}:${String(s2).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(s2).padStart(2,"0")}`;
+};
+
+const fmtHM = (secs) => {
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+  if (h > 0 && m > 0) return `${h}時間${m}分`;
+  if (h > 0) return `${h}時間`;
+  return `${m}分`;
+};
+
+// ── State ──
+let logs = {};
+let activeSubject = null;
+let timerState = "idle"; // idle | running | paused
+let elapsed = 0;
+let accumulated = 0;
+let sessionStart = null;
+let intervalId = null;
+let view = "timer";
+let opacity = 1;
+let confirmReset = null;
+
+// ── Storage ──
+function loadLogs() {
+  try { const d = localStorage.getItem(STORAGE_KEY); if (d) logs = JSON.parse(d); } catch {}
+}
+function saveLogs() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); } catch {}
+}
+
+// ── Timer ──
+function clearTimer() { if (intervalId) { clearInterval(intervalId); intervalId = null; } }
+
+function tick() {
+  if (timerState === "running" && sessionStart) {
+    elapsed = accumulated + Math.floor((Date.now() - sessionStart) / 1000);
+    render();
+  }
+}
+
+function startSubject(subId) {
+  if (activeSubject && activeSubject !== subId && elapsed > 0) {
+    const today = todayKey();
+    if (!logs[today]) logs[today] = {};
+    logs[today][activeSubject] = (logs[today][activeSubject] || 0) + elapsed;
+    saveLogs();
+  }
+  clearTimer();
+  activeSubject = subId;
+  accumulated = 0;
+  elapsed = 0;
+  sessionStart = Date.now();
+  timerState = "running";
+  confirmReset = null;
+  intervalId = setInterval(tick, 1000);
+  render();
+}
+
+function pause() {
+  if (timerState !== "running") return;
+  clearTimer();
+  const now = Math.floor((Date.now() - sessionStart) / 1000);
+  accumulated += now;
+  elapsed = accumulated;
+  sessionStart = null;
+  timerState = "paused";
+  render();
+}
+
+function resume() {
+  if (timerState !== "paused") return;
+  sessionStart = Date.now();
+  timerState = "running";
+  intervalId = setInterval(tick, 1000);
+  render();
+}
+
+function saveSession() {
+  if (!activeSubject || elapsed <= 0) return;
+  let total = elapsed;
+  if (timerState === "running" && sessionStart) {
+    total = accumulated + Math.floor((Date.now() - sessionStart) / 1000);
+  }
+  const today = todayKey();
+  if (!logs[today]) logs[today] = {};
+  logs[today][activeSubject] = (logs[today][activeSubject] || 0) + total;
+  saveLogs();
+  resetAll();
+}
+
+function discardSession() { resetAll(); }
+
+function resetAll() {
+  clearTimer();
+  activeSubject = null;
+  timerState = "idle";
+  elapsed = 0;
+  accumulated = 0;
+  sessionStart = null;
+  confirmReset = null;
+  render();
+}
+
+function resetSubjectLog(subId) {
+  Object.keys(logs).forEach(day => {
+    if (logs[day][subId]) {
+      delete logs[day][subId];
+      if (Object.keys(logs[day]).length === 0) delete logs[day];
+    }
+  });
+  saveLogs();
+  if (activeSubject === subId) resetAll();
+  confirmReset = null;
+  render();
+}
+
+// ── Computed ──
+function todaySub(id) {
+  return ((logs[todayKey()] || {})[id] || 0) + (activeSubject === id ? elapsed : 0);
+}
+function cumSub(id) {
+  return Object.values(logs).reduce((s, d) => s + (d[id] || 0), 0) + (activeSubject === id ? elapsed : 0);
+}
+
+// ── Render ──
+function render() {
+  const app = document.getElementById("app");
+  const todayTotal = SUBJECTS.reduce((s, sub) => s + todaySub(sub.id), 0);
+  const cumTotal = SUBJECTS.reduce((s, sub) => s + cumSub(sub.id), 0);
+  const activeSub = SUBJECTS.find(s => s.id === activeSubject);
+
+  let html = `
+  <div class="header">
+    <div>
+      <div class="header-label">CPA STUDY</div>
+      <div class="header-title">公認会計士</div>
+    </div>
+    <div class="hdr-btns">
+      <button class="icon-btn ${opacity<1?'active':''}" onclick="toggleOpacity()">${opacity<1?'◑':'●'}</button>
+      <button class="tab-btn" onclick="toggleView()">${view==='timer'?'📊 統計':'⏱ タイマー'}</button>
+    </div>
+  </div>
+  <div class="content">`;
+
+  if (view === "timer") {
+    // Active display
+    if (activeSubject && activeSub) {
+      const sc = activeSub.color;
+      html += `
+      <div class="active-display" style="background:${sc}10;border:1px solid ${sc}35;--gc:${sc}30;--sc:${sc}">
+        <div class="rec-badge" style="background:${sc}18">
+          <div class="rec-dot" style="background:${sc}"></div>
+          <span class="rec-label" style="color:${sc}">REC</span>
+          <span class="rec-name" style="color:${sc}">${activeSub.name}</span>
+        </div>
+        <div class="big-time">${fmt(elapsed)}</div>
+        <div class="sub-info">本日 ${fmtHM(todaySub(activeSub.id))} ／ 累計 ${fmtHM(cumSub(activeSub.id))}</div>
+        <div class="ctrl-row">`;
+
+      if (timerState === "running") {
+        html += `<button class="ctrl-btn pause" onclick="pause()">⏸ 一時停止</button>`;
+      } else if (timerState === "paused") {
+        html += `<button class="ctrl-btn resume" style="--sc:${sc};color:${sc};background:${sc}15;border:1px solid ${sc}35" onclick="resume()">▶ 再開</button>`;
+      }
+      html += `<button class="ctrl-btn save" style="background:${sc}" onclick="saveSession()">💾 保存</button>`;
+
+      if (confirmReset === "session") {
+        html += `<button class="ctrl-btn confirm-discard" onclick="discardSession()">破棄する</button>`;
+      } else {
+        html += `<button class="ctrl-btn discard" onclick="confirmDiscard()">↺ 破棄</button>`;
+      }
+      html += `</div>`;
+      if (timerState === "paused") html += `<div class="paused-label">⏸ 一時停止中</div>`;
+      if (confirmReset === "session") html += `<div class="discard-hint">※ 今のセッションを保存せず破棄します</div>`;
+      html += `</div>`;
+    }
+
+    // Subject cards
+    SUBJECTS.forEach(sub => {
+      const isActive = activeSubject === sub.id;
+      const bg = isActive ? `${sub.color}10` : "rgba(255,255,255,.02)";
+      const bdr = isActive ? `${sub.color}35` : "rgba(255,255,255,.04)";
+      html += `
+      <div class="sub-card" style="background:${bg};border:1px solid ${bdr};${isActive?'animation:pulse 2.5s ease infinite':''}">
+        <div class="row">
+          <div class="sub-dot ${isActive?'active':''}" style="background:${sub.color};${isActive?`box-shadow:0 0 8px ${sub.color}`:''}"></div>
+          <div style="flex:1">
+            <div class="sub-name" style="color:${isActive?'#fff':'rgba(255,255,255,.55)'}">${sub.name}</div>
+            <div class="sub-meta">
+              <span style="color:rgba(255,255,255,.25)">本日 ${fmtHM(todaySub(sub.id))}</span>
+              <span style="color:${sub.color};font-weight:600;opacity:.7">累計 ${fmtHM(cumSub(sub.id))}</span>
+            </div>
+          </div>`;
+      if (!isActive) {
+        html += `<button class="start-btn" style="background:${sub.color}15;border:1px solid ${sub.color}30;color:${sub.color}" onclick="startSubject('${sub.id}')">▶ スタート</button>`;
+      } else {
+        html += `<div class="mini-time" style="background:${sub.color}22">${fmt(elapsed)}</div>`;
+      }
+      html += `</div></div>`;
+    });
+
+    // Today summary
+    html += `
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">
+        <span class="card-label">TODAY</span>
+        <span class="card-value">${fmtHM(todayTotal)}</span>
+      </div>
+      <div class="bar-track">`;
+    SUBJECTS.forEach(sub => {
+      const p = todayTotal > 0 ? (todaySub(sub.id)/todayTotal)*100 : 0;
+      if (p > 0) html += `<div class="bar-seg" style="width:${p}%;background:${sub.color}"></div>`;
+    });
+    html += `</div><div class="legend">`;
+    SUBJECTS.forEach(sub => {
+      html += `<div class="legend-item"><div class="legend-dot" style="background:${sub.color}"></div><span class="legend-text">${sub.short} ${fmtHM(todaySub(sub.id))}</span></div>`;
+    });
+    html += `</div></div>`;
+
+    // Cumulative
+    const maxC = Math.max(...SUBJECTS.map(s => cumSub(s.id)), 1);
+    html += `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-label">科目別累計</span>
+        <span style="font-size:14px;font-weight:800;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums">${fmtHM(cumTotal)}</span>
+      </div>`;
+    SUBJECTS.forEach(sub => {
+      const c = cumSub(sub.id);
+      html += `
+      <div class="cum-row">
+        <div class="cum-header">
+          <div class="cum-left"><div class="cum-dot" style="background:${sub.color}"></div><span class="cum-name">${sub.name}</span></div>
+          <span class="cum-val" style="color:${sub.color}">${fmtHM(c)}</span>
+        </div>
+        <div class="cum-track"><div class="cum-fill" style="width:${(c/maxC)*100}%;background:${sub.color}"></div></div>
+      </div>`;
+    });
+    html += `</div>`;
+
+  } else {
+    // ── Stats view ──
+    // 7-day chart
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const k = d.toISOString().slice(0, 10);
+      const dd = logs[k] || {};
+      const t = Object.values(dd).reduce((s,v)=>s+v,0) + (i===0&&activeSubject?elapsed:0);
+      last7.push({ k, lbl: d.toLocaleDateString("ja-JP",{weekday:"short"}), dt:`${d.getMonth()+1}/${d.getDate()}`, t, subs: SUBJECTS.map(sub=>({...sub, secs:(dd[sub.id]||0)+(i===0&&activeSubject===sub.id?elapsed:0)})) });
+    }
+    const max7 = Math.max(...last7.map(d=>d.t), 3600);
+
+    html += `
+    <div class="card" style="margin-top:0">
+      <div class="card-label" style="margin-bottom:14px">週間レポート</div>
+      <div class="chart-cols">`;
+    last7.forEach((day,i) => {
+      const isToday = i===6;
+      const bH = day.t > 0 ? Math.max(6,(day.t/max7)*90) : 2;
+      html += `<div class="chart-col">
+        <div class="chart-val">${day.t>0?fmtHM(day.t):''}</div>
+        <div class="chart-bar" style="height:${bH}px">`;
+      day.subs.forEach(sub => {
+        const sH = day.t>0?(sub.secs/day.t)*bH:0;
+        if(sH>0) html += `<div style="width:100%;height:${sH}px;background:${sub.color}"></div>`;
+      });
+      html += `</div>
+        <div class="chart-day" style="font-weight:${isToday?700:400};color:${isToday?'#fff':'rgba(255,255,255,.25)'}">${day.lbl}</div>
+        <div class="chart-date" style="color:${isToday?'rgba(255,255,255,.4)':'rgba(255,255,255,.12)'}">${day.dt}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+
+    // Subject cumulative with reset
+    const maxC2 = Math.max(...SUBJECTS.map(s=>cumSub(s.id)),1);
+    html += `<div class="card"><div class="card-label" style="margin-bottom:14px">科目別累計</div>`;
+    SUBJECTS.forEach(sub => {
+      const c = cumSub(sub.id);
+      html += `<div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <div class="cum-left"><div style="width:8px;height:8px;border-radius:50%;background:${sub.color}"></div><span style="font-size:12px;font-weight:600;color:rgba(255,255,255,.55)">${sub.name}</span></div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:13px;font-weight:800;color:${sub.color};font-variant-numeric:tabular-nums">${fmtHM(c)}</span>`;
+      if (confirmReset === sub.id) {
+        html += `<button class="reset-confirm reset-yes" onclick="resetSubjectLog('${sub.id}')">削除</button>
+                 <button class="reset-confirm reset-no" onclick="cancelReset()">戻る</button>`;
+      } else {
+        html += `<button class="reset-btn" onclick="confirmResetSub('${sub.id}')">↺</button>`;
+      }
+      html += `</div></div>
+        <div style="height:5px;border-radius:2.5px;background:rgba(255,255,255,.03);overflow:hidden">
+          <div style="height:100%;width:${(c/maxC2)*100}%;background:${sub.color};border-radius:2.5px;transition:width .5s"></div>
+        </div></div>`;
+    });
+    html += `</div>`;
+
+    // Summary grid
+    const cumT = SUBJECTS.reduce((s,sub)=>s+cumSub(sub.id),0);
+    const todayT = SUBJECTS.reduce((s,sub)=>s+todaySub(sub.id),0);
+    const weakest = SUBJECTS.reduce((a,b)=>cumSub(a.id)<cumSub(b.id)?a:b);
+    html += `<div class="grid2">
+      <div class="grid-card"><div class="grid-val">${fmtHM(cumT)}</div><div class="grid-label">累計勉強時間</div></div>
+      <div class="grid-card"><div class="grid-val">${Object.keys(logs).length}</div><div class="grid-label">勉強した日数</div></div>
+      <div class="grid-card"><div class="grid-val">${fmtHM(todayT)}</div><div class="grid-label">今日の勉強</div></div>
+      <div class="grid-card"><div class="grid-val">${weakest.short}</div><div class="grid-label">要強化科目</div></div>
+    </div>`;
+
+    // Daily log
+    const sortedDays = Object.keys(logs).sort().reverse().slice(0,14);
+    html += `<div class="card"><div class="card-label" style="margin-bottom:10px">直近の記録</div>`;
+    if (sortedDays.length === 0) {
+      html += `<div class="empty">まだ記録がありません</div>`;
+    } else {
+      sortedDays.forEach(dk => {
+        const dd = logs[dk];
+        const dt = Object.values(dd).reduce((s,v)=>s+v,0);
+        const d = new Date(dk);
+        html += `<div class="log-row"><div style="flex:1">
+          <div class="log-date">${d.toLocaleDateString("ja-JP",{month:"short",day:"numeric",weekday:"short"})}</div>
+          <div class="log-subs">`;
+        SUBJECTS.forEach(sub => {
+          const sec = dd[sub.id]||0;
+          if(sec>0) html += `<div class="log-sub"><div class="log-sub-dot" style="background:${sub.color}"></div><span class="log-sub-text">${fmtHM(sec)}</span></div>`;
+        });
+        html += `</div></div><div class="log-total">${fmtHM(dt)}</div></div>`;
+      });
+    }
+    html += `</div>`;
+  }
+
+  html += `</div>`;
+  app.innerHTML = html;
+  document.body.style.opacity = opacity;
+}
+
+// ── Global handlers ──
+window.startSubject = startSubject;
+window.pause = pause;
+window.resume = resume;
+window.saveSession = saveSession;
+window.discardSession = discardSession;
+window.confirmDiscard = () => { confirmReset = "session"; render(); };
+window.confirmResetSub = (id) => { confirmReset = id; render(); };
+window.cancelReset = () => { confirmReset = null; render(); };
+window.resetSubjectLog = resetSubjectLog;
+window.toggleOpacity = () => { opacity = opacity === 1 ? 0.35 : 1; render(); };
+window.toggleView = () => { view = view === "timer" ? "stats" : "timer"; confirmReset = null; render(); };
+
+// ── Init ──
+loadLogs();
+render();
+
+// Keep timer alive when tab becomes visible again
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && timerState === "running") {
+    clearTimer();
+    intervalId = setInterval(tick, 1000);
+    tick();
+  }
+});
+</script>
+</body>
+</html>
